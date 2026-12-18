@@ -235,6 +235,7 @@
       position: absolute;
       inset: 0;
       backface-visibility: hidden;
+      -webkit-backface-visibility: hidden; /* ★ iPhone/iPad Safari対策 */
       background: var(--card-bg);
       border: 2px solid #94a3b8;
       border-radius: 12px;
@@ -244,8 +245,14 @@
       overflow: hidden;
     }
 
+    .card-front {
+      transform: rotateY(0deg);           /* ★ 3D描画を安定させる */
+      -webkit-transform: rotateY(0deg);
+    }
+
     .card-back {
       transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
       border-color: #2563eb;
       background: #fdfeff;
     }
@@ -585,7 +592,7 @@
         理論化学 <span class="deck-badge" id="deckCount_theoretical">2</span>
       </button>
     
-      <button class="deck-tab-btn" data-deck="inorganic">
+      <button class="deck-tab-btn " data-deck="inorganic">
         無機 <span class="deck-badge" id="deckCount_inorganic">141</span>
       </button>
     
@@ -747,7 +754,7 @@
 
 <script id="embeddedDeckData" type="application/json">
 {
-  "version": "1797559419794",
+  "version": "1797565957949",
   "decks": {
     "matter_composition": [],
     "matter_change": [
@@ -2656,7 +2663,7 @@
     ],
     "organic": [
       {
-        "id": 1797559410330,
+        "id": 1797565830625,
         "qLabel": "問 1",
         "qHtml": "メタンが発生する反応といえば？",
         "qAlignH": "left",
@@ -2670,7 +2677,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410331,
+        "id": 1797565830626,
         "qLabel": "問 2",
         "qHtml": "液化天然ガスの主成分は？",
         "qAlignH": "left",
@@ -2682,7 +2689,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410332,
+        "id": 1797565830627,
         "qLabel": "問 3",
         "qHtml": "酢酸ナトリウム＋NaOH＋加熱<br><br>といえば？",
         "qAlignH": "left",
@@ -2694,7 +2701,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410333,
+        "id": 1797565830628,
         "qLabel": "問 4",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2708,7 +2715,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410334,
+        "id": 1797565830629,
         "qLabel": "問 5",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2722,7 +2729,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410335,
+        "id": 1797565830630,
         "qLabel": "問 6",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2736,7 +2743,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410336,
+        "id": 1797565830631,
         "qLabel": "問 7",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2750,7 +2757,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410337,
+        "id": 1797565830632,
         "qLabel": "問 8",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2764,7 +2771,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410338,
+        "id": 1797565830633,
         "qLabel": "問 9",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2778,7 +2785,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410339,
+        "id": 1797565830634,
         "qLabel": "問 10",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2792,7 +2799,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410340,
+        "id": 1797565830635,
         "qLabel": "問 11",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2806,7 +2813,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410342,
+        "id": 1797565830636,
         "qLabel": "問 12",
         "qHtml": "私の名前は？",
         "qAlignH": "left",
@@ -2820,7 +2827,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410343,
+        "id": 1797565830637,
         "qLabel": "問 13",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2834,7 +2841,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410344,
+        "id": 1797565830638,
         "qLabel": "問 14",
         "qHtml": "エチレンの酸化といえば？",
         "qAlignH": "left",
@@ -2848,7 +2855,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410345,
+        "id": 1797565830639,
         "qLabel": "問 15",
         "qHtml": "エチレンに臭素といえば？",
         "qAlignH": "left",
@@ -2862,7 +2869,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410346,
+        "id": 1797565830640,
         "qLabel": "問 16",
         "qHtml": "プロペンに水付加といえば？",
         "qAlignH": "left",
@@ -2876,7 +2883,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410347,
+        "id": 1797565830641,
         "qLabel": "問 17",
         "qHtml": "炭化カルシウムに水といえば？",
         "qAlignH": "left",
@@ -2888,7 +2895,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410348,
+        "id": 1797565830642,
         "qLabel": "問 18",
         "qHtml": "アセチレンが発生する反応といえば？",
         "qAlignH": "left",
@@ -2900,7 +2907,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410349,
+        "id": 1797565830643,
         "qLabel": "問 19",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -2914,7 +2921,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410350,
+        "id": 1797565830644,
         "qLabel": "問 20",
         "qHtml": "アセチレン分子の形は？",
         "qAlignH": "left",
@@ -2928,7 +2935,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410351,
+        "id": 1797565830645,
         "qLabel": "問 21",
         "qHtml": "アセチレンにHCNといえば？",
         "qAlignH": "left",
@@ -2942,7 +2949,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410352,
+        "id": 1797565830646,
         "qLabel": "問 22",
         "qHtml": "酸化されて，還元性といえば？",
         "qAlignH": "left",
@@ -2954,7 +2961,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410353,
+        "id": 1797565830647,
         "qLabel": "問 23",
         "qHtml": "冷所に保存する有機溶媒は？２種",
         "qAlignH": "left",
@@ -2966,7 +2973,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410354,
+        "id": 1797565830648,
         "qLabel": "問 24",
         "qHtml": "ジエチルエーテルの製法といえば？",
         "qAlignH": "left",
@@ -2978,7 +2985,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410355,
+        "id": 1797565830649,
         "qLabel": "問 25",
         "qHtml": "エチレンの製造といえば？",
         "qAlignH": "left",
@@ -2990,7 +2997,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410356,
+        "id": 1797565830650,
         "qLabel": "問 26",
         "qHtml": "アセチレンに水付加で生成し，不安定でアルデヒドになるといえば？",
         "qAlignH": "left",
@@ -3004,7 +3011,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410357,
+        "id": 1797565830651,
         "qLabel": "問 27",
         "qHtml": "エタノールにNaといえば？",
         "qAlignH": "left",
@@ -3016,7 +3023,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410358,
+        "id": 1797565830652,
         "qLabel": "問 28",
         "qHtml": "エタノールの酸化といえば？",
         "qAlignH": "left",
@@ -3028,7 +3035,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410359,
+        "id": 1797565830653,
         "qLabel": "問 29",
         "qHtml": "エタノールの脱水といえば？<br>２種",
         "qAlignH": "left",
@@ -3040,7 +3047,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410360,
+        "id": 1797565830654,
         "qLabel": "問 30",
         "qHtml": "エタノール＋酢酸＋濃硫酸といえば？",
         "qAlignH": "left",
@@ -3054,7 +3061,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410361,
+        "id": 1797565830655,
         "qLabel": "問 31",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3068,7 +3075,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410362,
+        "id": 1797565830656,
         "qLabel": "問 32",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3082,7 +3089,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410363,
+        "id": 1797565830657,
         "qLabel": "問 33",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3096,7 +3103,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410364,
+        "id": 1797565830658,
         "qLabel": "問 34",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3110,7 +3117,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410365,
+        "id": 1797565830659,
         "qLabel": "問 35",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3124,7 +3131,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410366,
+        "id": 1797565830660,
         "qLabel": "問 36",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3138,7 +3145,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410367,
+        "id": 1797565830661,
         "qLabel": "問 37",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3152,7 +3159,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410368,
+        "id": 1797565830662,
         "qLabel": "問 38",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3166,7 +3173,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410369,
+        "id": 1797565830663,
         "qLabel": "問 39",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3180,7 +3187,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410370,
+        "id": 1797565830664,
         "qLabel": "問 40",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3194,7 +3201,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410371,
+        "id": 1797565830665,
         "qLabel": "問 41",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3208,7 +3215,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410372,
+        "id": 1797565830666,
         "qLabel": "問 42",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3222,7 +3229,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410373,
+        "id": 1797565830667,
         "qLabel": "問 43",
         "qHtml": "フェーリング液の還元といえば？<br>何の検出<br>試薬と色の変化",
         "qAlignH": "left",
@@ -3234,7 +3241,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410374,
+        "id": 1797565830668,
         "qLabel": "問 44",
         "qHtml": "ヨードホルム反応といえば？<br>何の検出<br>試薬と変化",
         "qAlignH": "left",
@@ -3246,7 +3253,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410375,
+        "id": 1797565830669,
         "qLabel": "問 45",
         "qHtml": "銀鏡反応といえば？<br>何の検出<br>試薬と変化",
         "qAlignH": "left",
@@ -3258,7 +3265,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410376,
+        "id": 1797565830671,
         "qLabel": "問 46",
         "qHtml": "アセトアルデヒドの酸化といえば？",
         "qAlignH": "left",
@@ -3270,7 +3277,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410377,
+        "id": 1797565830672,
         "qLabel": "問 47",
         "qHtml": "酢酸カルシウムの加熱といえば？",
         "qAlignH": "left",
@@ -3284,7 +3291,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410378,
+        "id": 1797565830673,
         "qLabel": "問 48",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3296,7 +3303,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410379,
+        "id": 1797565830674,
         "qLabel": "問 49",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3308,7 +3315,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410380,
+        "id": 1797565830675,
         "qLabel": "問 50",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3320,7 +3327,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410381,
+        "id": 1797565830676,
         "qLabel": "問 51",
         "qHtml": "私のなまえは",
         "qAlignH": "left",
@@ -3332,7 +3339,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410382,
+        "id": 1797565830677,
         "qLabel": "問 52",
         "qHtml": "この構造といえば？",
         "qAlignH": "left",
@@ -3344,7 +3351,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410383,
+        "id": 1797565830678,
         "qLabel": "問 53",
         "qHtml": "酢酸エチル＋酸＋加熱といえば？",
         "qAlignH": "left",
@@ -3358,7 +3365,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410384,
+        "id": 1797565830679,
         "qLabel": "問 54",
         "qHtml": "酢酸エチル＋NaOH＋加熱といえば？",
         "qAlignH": "left",
@@ -3372,7 +3379,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410385,
+        "id": 1797565830680,
         "qLabel": "問 55",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3386,7 +3393,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410386,
+        "id": 1797565830681,
         "qLabel": "問 56",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3400,7 +3407,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410387,
+        "id": 1797565830682,
         "qLabel": "問 57",
         "qHtml": "脂肪酸の価数は？",
         "qAlignH": "left",
@@ -3412,7 +3419,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410388,
+        "id": 1797565830683,
         "qLabel": "問 58",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3426,7 +3433,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410389,
+        "id": 1797565830684,
         "qLabel": "問 59",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3440,7 +3447,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410390,
+        "id": 1797565830685,
         "qLabel": "問 60",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3454,7 +3461,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410391,
+        "id": 1797565830686,
         "qLabel": "問 61",
         "qHtml": "加熱で容易に酸無水物を生じると<br>いえば？２種",
         "qAlignH": "left",
@@ -3466,7 +3473,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410392,
+        "id": 1797565830687,
         "qLabel": "問 62",
         "qHtml": "C<sub>4</sub>H<sub>4</sub>O<sub>4</sub>といえば？",
         "qAlignH": "left",
@@ -3478,7 +3485,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410393,
+        "id": 1797565830688,
         "qLabel": "問 63",
         "qHtml": "アルコールと酸の縮合物といえば？",
         "qAlignH": "left",
@@ -3490,7 +3497,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410394,
+        "id": 1797565830689,
         "qLabel": "問 64",
         "qHtml": "ギ酸＋濃硫酸＋加熱といえば？",
         "qAlignH": "left",
@@ -3504,7 +3511,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410395,
+        "id": 1797565830690,
         "qLabel": "問 65",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3518,7 +3525,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410396,
+        "id": 1797565830691,
         "qLabel": "問 66",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3532,7 +3539,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410397,
+        "id": 1797565830692,
         "qLabel": "問 67",
         "qHtml": "油脂＋NaOHといえば？",
         "qAlignH": "left",
@@ -3546,7 +3553,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410398,
+        "id": 1797565830693,
         "qLabel": "問 68",
         "qHtml": "油脂＋水＋加熱といえば？",
         "qAlignH": "left",
@@ -3560,7 +3567,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410399,
+        "id": 1797565830694,
         "qLabel": "問 69",
         "qHtml": "けん化価の定義と<br>それからわかること",
         "qAlignH": "left",
@@ -3572,7 +3579,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410400,
+        "id": 1797565830695,
         "qLabel": "問 70",
         "qHtml": "けん化価と分子量<i>M</i>の関係式は？<br>KOH＝56",
         "qAlignH": "left",
@@ -3586,7 +3593,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410401,
+        "id": 1797565830696,
         "qLabel": "問 71",
         "qHtml": "ヨウ素価の定義と<br>それからわかること",
         "qAlignH": "left",
@@ -3598,7 +3605,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410402,
+        "id": 1797565830697,
         "qLabel": "問 72",
         "qHtml": "ヨウ素価の公式",
         "qAlignH": "left",
@@ -3612,7 +3619,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410403,
+        "id": 1797565830698,
         "qLabel": "問 73",
         "qHtml": "分子量が<i>M</i>の油脂における<br>ヨウ素価と二重結合の数<i>x</i>の<br>関係式は？<br>I<sub>2</sub>＝254",
         "qAlignH": "left",
@@ -3626,7 +3633,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410404,
+        "id": 1797565830699,
         "qLabel": "問 74",
         "qHtml": "曲がっている形をしているのはどっち？<br>飽和脂肪酸<br>不飽和脂肪酸",
         "qAlignH": "left",
@@ -3640,7 +3647,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410405,
+        "id": 1797565830700,
         "qLabel": "問 75",
         "qHtml": "融点の高い脂肪酸はどっち？<br>飽和脂肪酸，不飽和脂肪酸",
         "qAlignH": "left",
@@ -3652,7 +3659,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410406,
+        "id": 1797565830701,
         "qLabel": "問 76",
         "qHtml": "油脂をけん化してできるのは？",
         "qAlignH": "left",
@@ -3666,7 +3673,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410407,
+        "id": 1797565830702,
         "qLabel": "問 77",
         "qHtml": "油脂を加水分解してできるのは？",
         "qAlignH": "left",
@@ -3680,7 +3687,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410408,
+        "id": 1797565830703,
         "qLabel": "問 78",
         "qHtml": "セッケンの弱点といえば？",
         "qAlignH": "left",
@@ -3692,7 +3699,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410409,
+        "id": 1797565830704,
         "qLabel": "問 79",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3706,7 +3713,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410410,
+        "id": 1797565830705,
         "qLabel": "問 80",
         "qHtml": "ベンゼンに付加反応させるときの<br>反応条件は？",
         "qAlignH": "left",
@@ -3718,7 +3725,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410411,
+        "id": 1797565830706,
         "qLabel": "問 81",
         "qHtml": "芳香族の反応の特徴は？",
         "qAlignH": "left",
@@ -3730,7 +3737,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410412,
+        "id": 1797565830707,
         "qLabel": "問 82",
         "qHtml": "ベンゼン分子の形は？",
         "qAlignH": "left",
@@ -3744,7 +3751,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410413,
+        "id": 1797565830708,
         "qLabel": "問 83",
         "qHtml": "ベンゼンのハロゲン化（置換反応）の<br>触媒といえば？",
         "qAlignH": "left",
@@ -3758,7 +3765,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410414,
+        "id": 1797565830709,
         "qLabel": "問 84",
         "qHtml": "ベンゼンに濃硝酸と濃硫酸とえいば？",
         "qAlignH": "left",
@@ -3772,7 +3779,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410415,
+        "id": 1797565830710,
         "qLabel": "問 85",
         "qHtml": "ベンゼンに濃硫酸で加熱といえば？",
         "qAlignH": "left",
@@ -3786,7 +3793,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410416,
+        "id": 1797565830711,
         "qLabel": "問 86",
         "qHtml": "ベンゼンに臭素と鉄粉といえば？",
         "qAlignH": "left",
@@ -3800,7 +3807,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410417,
+        "id": 1797565830712,
         "qLabel": "問 87",
         "qHtml": "トルエン，スチレンの酸化といえば？",
         "qAlignH": "left",
@@ -3814,7 +3821,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410419,
+        "id": 1797565830713,
         "qLabel": "問 88",
         "qHtml": "過マンガン酸カリウムで<br>安息香酸が生成。<br>反応物が炭素数７の炭化水素のなら，<br>何を反応させた？",
         "qAlignH": "left",
@@ -3828,7 +3835,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410420,
+        "id": 1797565830714,
         "qLabel": "問 89",
         "qHtml": "ナフタレンの酸化といえば？",
         "qAlignH": "left",
@@ -3842,7 +3849,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410421,
+        "id": 1797565830715,
         "qLabel": "問 90",
         "qHtml": "V<sub>2</sub>O<sub>5</sub>触媒で無水フタル酸が生成。<br>何が酸化した？",
         "qAlignH": "left",
@@ -3856,7 +3863,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410422,
+        "id": 1797565830716,
         "qLabel": "問 91",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3870,7 +3877,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410423,
+        "id": 1797565830717,
         "qLabel": "問 92",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3884,7 +3891,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410424,
+        "id": 1797565830718,
         "qLabel": "問 93",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3898,7 +3905,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410425,
+        "id": 1797565830719,
         "qLabel": "問 94",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3912,7 +3919,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410426,
+        "id": 1797565830720,
         "qLabel": "問 95",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3926,7 +3933,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410427,
+        "id": 1797565830721,
         "qLabel": "問 96",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3940,7 +3947,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410428,
+        "id": 1797565830722,
         "qLabel": "問 97",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3954,7 +3961,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410429,
+        "id": 1797565830723,
         "qLabel": "問 98",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3968,7 +3975,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410430,
+        "id": 1797565830724,
         "qLabel": "問 99",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3982,7 +3989,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410431,
+        "id": 1797565830725,
         "qLabel": "問 100",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -3996,7 +4003,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410432,
+        "id": 1797565830726,
         "qLabel": "問 101",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4010,7 +4017,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410433,
+        "id": 1797565830727,
         "qLabel": "問 102",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4024,7 +4031,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410434,
+        "id": 1797565830728,
         "qLabel": "問 103",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4038,7 +4045,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410435,
+        "id": 1797565830729,
         "qLabel": "問 104",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4052,7 +4059,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410436,
+        "id": 1797565830730,
         "qLabel": "問 105",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4066,7 +4073,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410437,
+        "id": 1797565830731,
         "qLabel": "問 106",
         "qHtml": "フェノールに臭素を加えたときの<br>色の変化は？",
         "qAlignH": "left",
@@ -4081,7 +4088,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410438,
+        "id": 1797565830732,
         "qLabel": "問 107",
         "qHtml": "白色沈殿を生じる<br>2,4,6-トリブロモフェノール<br>これは，何と何を反応させたとき？",
         "qAlignH": "left",
@@ -4095,7 +4102,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410439,
+        "id": 1797565830733,
         "qLabel": "問 108",
         "qHtml": "フェノール類の呈色反応といえば？",
         "qAlignH": "left",
@@ -4109,7 +4116,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410440,
+        "id": 1797565830734,
         "qLabel": "問 109",
         "qHtml": "FeCl<sub>3</sub>で紫色といえば？",
         "qAlignH": "left",
@@ -4123,7 +4130,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410441,
+        "id": 1797565830735,
         "qLabel": "問 110",
         "qHtml": "熱で分解してフェノール生成といえば？",
         "qAlignH": "left",
@@ -4137,7 +4144,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410442,
+        "id": 1797565830736,
         "qLabel": "問 111",
         "qHtml": "高温高圧で二酸化炭素と反応させて<br>生成する芳香族化合物といえば？",
         "qAlignH": "left",
@@ -4151,7 +4158,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410443,
+        "id": 1797565830737,
         "qLabel": "問 112",
         "qHtml": "フェノールの製法といえば？",
         "qAlignH": "left",
@@ -4163,7 +4170,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410444,
+        "id": 1797565830738,
         "qLabel": "問 113",
         "qHtml": "サリチル酸にメタノール＋濃硫酸<br>といえば？",
         "qAlignH": "left",
@@ -4177,7 +4184,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410445,
+        "id": 1797565830739,
         "qLabel": "問 114",
         "qHtml": "サリチル酸に無水酢酸，濃硫酸といえば？",
         "qAlignH": "left",
@@ -4191,7 +4198,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410446,
+        "id": 1797565830740,
         "qLabel": "問 115",
         "qHtml": "フェノールに濃硝酸，濃硫酸といえば？",
         "qAlignH": "left",
@@ -4205,7 +4212,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410447,
+        "id": 1797565830741,
         "qLabel": "問 116",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4219,7 +4226,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410448,
+        "id": 1797565830742,
         "qLabel": "問 117",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4233,7 +4240,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410449,
+        "id": 1797565830743,
         "qLabel": "問 118",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4247,7 +4254,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410450,
+        "id": 1797565830744,
         "qLabel": "問 119",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4261,7 +4268,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410451,
+        "id": 1797565830745,
         "qLabel": "問 120",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4275,7 +4282,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410452,
+        "id": 1797565830746,
         "qLabel": "問 121",
         "qHtml": "アニリンの呈色反応といえば？",
         "qAlignH": "left",
@@ -4289,7 +4296,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410453,
+        "id": 1797565830747,
         "qLabel": "問 122",
         "qHtml": "ニトロベンゼンの色と密度といえば？",
         "qAlignH": "left",
@@ -4303,7 +4310,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410454,
+        "id": 1797565830748,
         "qLabel": "問 123",
         "qHtml": "ピクリン酸の色は？",
         "qAlignH": "left",
@@ -4317,7 +4324,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410455,
+        "id": 1797565830749,
         "qLabel": "問 124",
         "qHtml": "ピクリン酸のIUPAC名は？",
         "qAlignH": "left",
@@ -4331,7 +4338,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410456,
+        "id": 1797565830750,
         "qLabel": "問 125",
         "qHtml": "ニトロベンゼンの還元といえば？",
         "qAlignH": "left",
@@ -4343,7 +4350,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410457,
+        "id": 1797565830751,
         "qLabel": "問 126",
         "qHtml": "ニトロベンゼンの塩酸＋スズといえば？",
         "qAlignH": "left",
@@ -4357,7 +4364,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410458,
+        "id": 1797565830752,
         "qLabel": "問 127",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4371,7 +4378,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410459,
+        "id": 1797565830753,
         "qLabel": "問 128",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4385,7 +4392,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410460,
+        "id": 1797565830754,
         "qLabel": "問 129",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4399,7 +4406,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410461,
+        "id": 1797565830755,
         "qLabel": "問 130",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4413,7 +4420,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410462,
+        "id": 1797565830756,
         "qLabel": "問 131",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4427,7 +4434,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410463,
+        "id": 1797565830757,
         "qLabel": "問 132",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4441,7 +4448,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410464,
+        "id": 1797565830758,
         "qLabel": "問 133",
         "qHtml": "私の名前は",
         "qAlignH": "left",
@@ -4455,7 +4462,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410465,
+        "id": 1797565830759,
         "qLabel": "問 134",
         "qHtml": "芳香族C<sub>8</sub>H<sub>10</sub>の酸化生成物といえば？",
         "qAlignH": "left",
@@ -4467,7 +4474,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410466,
+        "id": 1797565830760,
         "qLabel": "問 135",
         "qHtml": "芳香族でC<sub>8</sub>H<sub>10</sub>といえば？",
         "qAlignH": "left",
@@ -4479,7 +4486,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410467,
+        "id": 1797565830761,
         "qLabel": "問 136",
         "qHtml": "芳香族でC<sub>7</sub>H<sub>8</sub>Oといえば？",
         "qAlignH": "left",
@@ -4491,7 +4498,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410468,
+        "id": 1797565830762,
         "qLabel": "問 137",
         "qHtml": "芳香族C<sub>7</sub>H<sub>8</sub>OでNaと反応しないといえば？",
         "qAlignH": "left",
@@ -4503,7 +4510,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410469,
+        "id": 1797565830763,
         "qLabel": "問 138",
         "qHtml": "元素分析でCの質量を求める式",
         "qAlignH": "left",
@@ -4517,7 +4524,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410470,
+        "id": 1797565830764,
         "qLabel": "問 139",
         "qHtml": "元素分析でHの質量を求める式",
         "qAlignH": "left",
@@ -4531,7 +4538,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410471,
+        "id": 1797565830765,
         "qLabel": "問 140",
         "qHtml": "不飽和度を求める式",
         "qAlignH": "left",
@@ -4545,7 +4552,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410472,
+        "id": 1797565830766,
         "qLabel": "問 141",
         "qHtml": "C<sub>3</sub>H<sub>7</sub>-の異性体は何種類？",
         "qAlignH": "left",
@@ -4557,7 +4564,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410473,
+        "id": 1797565830767,
         "qLabel": "問 142",
         "qHtml": "C<sub>4</sub>H<sub>9</sub>-の異性体は何種類？",
         "qAlignH": "left",
@@ -4569,7 +4576,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410474,
+        "id": 1797565830768,
         "qLabel": "問 143",
         "qHtml": "C<sub>4</sub>H<sub>8</sub>の異性体といえば？",
         "qAlignH": "left",
@@ -4581,7 +4588,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410475,
+        "id": 1797565830769,
         "qLabel": "問 144",
         "qHtml": "C<sub>4</sub>H<sub>10</sub>Oのアルコールの異性体の名称を全て挙げよ。",
         "qAlignH": "left",
@@ -4593,7 +4600,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410476,
+        "id": 1797565830770,
         "qLabel": "問 145",
         "qHtml": "加水分解といえば？",
         "qAlignH": "left",
@@ -4605,7 +4612,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410477,
+        "id": 1797565830771,
         "qLabel": "問 146",
         "qHtml": "Naで気体発生といえば？",
         "qAlignH": "left",
@@ -4617,7 +4624,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410478,
+        "id": 1797565830772,
         "qLabel": "問 147",
         "qHtml": "臭素の脱色，水素を付加といえば？",
         "qAlignH": "left",
@@ -4629,7 +4636,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410479,
+        "id": 1797565830773,
         "qLabel": "問 148",
         "qHtml": "酸性，NaOHaqに溶けるといえば？",
         "qAlignH": "left",
@@ -4641,7 +4648,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410480,
+        "id": 1797565830775,
         "qLabel": "問 149",
         "qHtml": "有機でNaHCO<sub>3</sub>で発泡といえば？",
         "qAlignH": "left",
@@ -4653,7 +4660,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410481,
+        "id": 1797565830776,
         "qLabel": "問 150",
         "qHtml": "１つの有機物が２つ以上になるといえば？",
         "qAlignH": "left",
@@ -4665,7 +4672,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410482,
+        "id": 1797565830777,
         "qLabel": "問 151",
         "qHtml": "塩基性，HClに溶けるといえば？",
         "qAlignH": "left",
@@ -4677,7 +4684,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410483,
+        "id": 1797565830778,
         "qLabel": "問 152",
         "qHtml": "カルボン酸と縮合するといえば？２種",
         "qAlignH": "left",
@@ -4689,7 +4696,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410484,
+        "id": 1797565830779,
         "qLabel": "問 153",
         "qHtml": "無水酢酸と反応するといえば？",
         "qAlignH": "left",
@@ -4701,7 +4708,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410485,
+        "id": 1797565830780,
         "qLabel": "問 154",
         "qHtml": "KMnO<sub>4</sub>やオゾンで切断といえば？",
         "qAlignH": "left",
@@ -4713,7 +4720,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410486,
+        "id": 1797565830781,
         "qLabel": "問 155",
         "qHtml": "分子量から考えるよりも高沸点になるといえば？",
         "qAlignH": "left",
@@ -4725,7 +4732,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410487,
+        "id": 1797565830782,
         "qLabel": "問 156",
         "qHtml": "硫酸酸性のK<sub>2</sub>Cr<sub>2</sub>O<sub>7</sub>で酸化される酸素を含む有機化合物といえば？",
         "qAlignH": "left",
@@ -4737,7 +4744,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410488,
+        "id": 1797565830783,
         "qLabel": "問 157",
         "qHtml": "芳香族にKMnO<sub>4</sub>といえば？",
         "qAlignH": "left",
@@ -4749,7 +4756,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410489,
+        "id": 1797565830784,
         "qLabel": "問 158",
         "qHtml": "o-，<i>m</i>-，<i>p</i>-の異性体を<br>区別する方法といえば？",
         "qAlignH": "left",
@@ -4761,7 +4768,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410490,
+        "id": 1797565830785,
         "qLabel": "問 159",
         "qHtml": "アルカンでは，<br>炭素数いくつから異性体ができる？",
         "qAlignH": "left",
@@ -4773,7 +4780,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410491,
+        "id": 1797565830786,
         "qLabel": "問 160",
         "qHtml": "炭素数４のアルカンにおける<br>異性体の名称を全て挙げよ",
         "qAlignH": "left",
@@ -4785,7 +4792,7 @@
         "memorized": false
       },
       {
-        "id": 1797559410492,
+        "id": 1797565830787,
         "qLabel": "問 161",
         "qHtml": "炭素数５のアルカンにおける<br>異性体の名称を全て挙げよ。",
         "qAlignH": "left",
