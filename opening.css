@@ -1,0 +1,27 @@
+/* オープニング画面専用。既存のカードのCSSには影響させない。 */
+#questOpening[hidden],#questOpening [hidden]{display:none!important}
+body.quest-active{overflow:hidden}
+#questOpening{position:fixed;inset:0;z-index:10000;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 20%,#152d50 0,#070f20 55%);color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px 16px;box-sizing:border-box;text-align:center}
+#questOpening *{box-sizing:border-box}
+.quest-intro,.quest-menu{max-width:850px;margin:auto;padding:12px 0 28px}
+.quest-intro{max-width:540px;min-height:calc(100dvh - 48px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.quest-atom{width:min(260px,65vw);height:auto;filter:drop-shadow(0 0 12px #22d3ee88);animation:quest-appear .9s ease-out both}
+.quest-orbits{transform-origin:150px 110px;animation:quest-spin 18s linear infinite}
+.quest-kicker{letter-spacing:.22em;font-size:12px;color:#67e8f9;font-weight:700}
+.quest-title{font-size:clamp(29px,8vw,60px);letter-spacing:.09em;line-height:1.1;margin:0;color:#fff;animation:quest-appear .8s .25s both}
+.quest-title span{display:block;color:#67e8f9;font-size:1.28em;text-shadow:0 0 24px #0891b288}
+.quest-tagline{font-size:clamp(18px,4vw,25px);font-weight:700;color:#fff;margin:14px 0 0}
+.quest-sub{color:#a5b9d0;margin:0;line-height:1.7;font-size:14px}
+#questOpening .quest-start{background:linear-gradient(120deg,#087d9b,#1555a5);color:white;border:1px solid #67e8f9;border-radius:12px;width:min(100%,350px);padding:17px;font-size:21px;letter-spacing:.14em;box-shadow:0 0 22px #0891b244;margin:12px 0;cursor:pointer}
+.quest-menu h2{color:#fff;font-size:clamp(25px,6vw,40px);letter-spacing:.1em;margin:8px 0}
+.quest-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}
+#questOpening .quest-area{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:7px;background:#111e32;color:#e2e8f0;border:1px solid var(--area);border-radius:13px;padding:16px;min-width:0;white-space:normal;cursor:pointer;box-shadow:0 0 15px color-mix(in srgb,var(--area) 12%,transparent)}
+#questOpening .quest-area:hover{background:#1b2c46;transform:translateY(-2px)}
+#questOpening .quest-area.quest-cleared{border:2px solid #facc15;box-shadow:0 0 18px #facc1533}
+.quest-area-top{display:flex;justify-content:space-between;align-items:center;color:var(--area);font-size:12px;letter-spacing:.1em}
+.quest-symbol{font-size:30px;line-height:1}.quest-area strong{font-size:clamp(14px,3.5vw,20px);color:white}.quest-area small{color:var(--area);font-size:10px;letter-spacing:.04em}.quest-percent{font-size:24px;font-weight:700;color:white}.quest-count{font-size:12px;color:#b6c5d8}
+.quest-track{display:block;height:8px;border-radius:8px;background:#263449;overflow:hidden}.quest-track i{display:block;height:100%;background:var(--area,#22d3ee);border-radius:8px}.quest-summary{display:flex;justify-content:space-between;gap:8px;margin:12px 0;color:#b6c5d8;font-size:14px}.quest-summary strong{color:#67e8f9}
+#questOpening .quest-back{margin-top:20px;background:transparent;color:#e2e8f0;border:1px solid #64748b;border-radius:8px;padding:10px 22px}
+@keyframes quest-spin{to{transform:rotate(360deg)}}@keyframes quest-appear{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@media(max-width:650px){.quest-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#questOpening .quest-area{padding:12px}.quest-intro{min-height:calc(100svh - 48px)}}
+@media(prefers-reduced-motion:reduce){#questOpening *{animation:none!important;transition:none!important;transform:none!important}}

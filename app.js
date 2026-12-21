@@ -10,6 +10,7 @@
 
   const state = {
     version: String(Date.now()),
+    history: {},
     decks: {
       matter_composition: [],
       matter_change: [],
@@ -93,9 +94,10 @@
     if (busy) return false;
     busy = true;
     const draft = { version: state.version, decks: Object.fromEntries(
-      DECK_META.map(d => [d.id, state.decks[d.id].map(c => ({...c}))])), currentDeck: state.currentDeck };
+      DECK_META.map(d => [d.id, state.decks[d.id].map(c => ({...c}))])), currentDeck: state.currentDeck, history: structuredClone(state.history) };
     try {
       change(draft);
+      recordDay(draft);
       await idbSet(DB_KEY, draft);
       Object.assign(state, draft);
       return true;
@@ -117,6 +119,7 @@
           state.currentDeck = saved.currentDeck;
         }
         state.version = saved.version || state.version;
+        state.history = cleanHistory(saved.history);
         rebuildOrder();
         renderAll();
         return;
@@ -306,6 +309,7 @@ function appendImages(container, images) {
   }
 
   function renderAll() {
+    renderDashboard();
     renderDeckBar();
     renderProgressAndCounts();
     $("cardView").classList.toggle("hidden", state.isListView);
@@ -372,7 +376,7 @@ function appendImages(container, images) {
   function snapshot() {
     return { format: "chem-flashcards-backup", schemaVersion: 1,
       exportedAt: new Date().toISOString(), version: state.version,
-      currentDeck: state.currentDeck, decks: state.decks };
+      currentDeck: state.currentDeck, decks: state.decks, history: state.history };
   }
   function downloadBackup(data) {
     const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
@@ -418,12 +422,13 @@ function appendImages(container, images) {
         return { ...c, id: String(c.id), qHtml: safeHtml(c.qHtml), aHtml: safeHtml(c.aHtml), qImages: images("qImages"), aImages: images("aImages") };
       });
     }
-    return {version: String(data.version || Date.now()), decks,
+    return {version: String(data.version || Date.now()), decks, history: cleanHistory(data.history),
       currentDeck: DECK_META.some(d => d.id === data.currentDeck) ? data.currentDeck : "theoretical"};
   }
   async function restoreBackup(data) {
     if (busy || $("editorModal").classList.contains("open")) return;
     const next = validateBackup(data);
+    recordDay(next);
     const counts = DECK_META.map(d => `${d.label}: ${next.decks[d.id].length} 問`).join("\n");
     if (!confirm(`全6分野を以下のデータで置き換えます。\n${counts}\n\n現在のデータは復元直前の退避データとして保存します。続けますか？`)) return;
     busy = true;
@@ -463,6 +468,53 @@ function appendImages(container, images) {
     });
   }
 
+  // 学習記録：日付は端末の現地時間。解答を表示した異なるカードを数える。
+  function dayKey(date = new Date()) {
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  }
+  function cleanHistory(raw) {
+    const out = {};
+    for (const [key, value] of Object.entries(raw || {})) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !value || !Number.isSafeInteger(value.mastered) || value.mastered < 0) continue;
+      out[key] = {mastered:value.mastered, start:Number.isSafeInteger(value.start)&&value.start>=0?value.start:value.mastered, seen:[...new Set(Array.isArray(value.seen)?value.seen.filter(x=>typeof x==="string"):[])]};
+    }
+    return out;
+  }
+  function totals(d) {
+    const rows = DECK_META.map(({id,label}) => ({label:({inorganic:"無機化学",organic:"有機化学",polymer:"高分子・天然物"})[id]||label,total:d.decks[id].length,known:d.decks[id].filter(c=>c.memorized).length}));
+    return {rows,total:rows.reduce((a,r)=>a+r.total,0),known:rows.reduce((a,r)=>a+r.known,0)};
+  }
+  function recordDay(d) {
+    const key=dayKey(), known=totals(d).known;
+    if (!d.history[key]) d.history[key]={start:totals(state).known,mastered:known,seen:[]};
+    d.history[key].mastered=known;
+  }
+  function renderDashboard() {
+    const root=$("learningDashboard"); if(!root)return;
+    const {rows,total,known}=totals(state), pct=total?100*known/total:0;
+    const today=state.history[dayKey()], delta=today?known-today.start:0;
+    let streak=0, date=new Date();
+    if (!today?.seen.length) date.setDate(date.getDate()-1);
+    while(state.history[dayKey(date)]?.seen.length){streak++;date.setDate(date.getDate()-1);}
+    const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dayKey(d);});
+    const max=Math.max(1,...days.map(k=>state.history[k]?.seen.length||0));
+    const bars=days.map(k=>{const v=state.history[k];return `<div class="ld-day"><span>${v?v.seen.length:"–"}</span><div class="ld-track"><i style="height:${100*(v?.seen.length||0)/max}%"></i></div><small>${k.slice(5).replace("-","/")}</small><small>${v?v.mastered+"問":"–"}</small></div>`;}).join("");
+    root.innerHTML=`<div class="ld-total"><div class="ld-ring" style="--pct:${pct}%"><strong>${pct.toFixed(1)}%</strong></div><div><strong>${known} / ${total} 問</strong><p>残り ${total-known} 問</p></div></div><div class="ld-stats"><div>今日の暗記純増<strong>${delta>=0?"+":""}${delta}問</strong></div><div>今日の学習数<strong>${today?.seen.length||0}問</strong></div><div>連続学習<strong>${streak}日</strong></div></div><h3>分野別の達成率</h3>${rows.map(r=>{const p=r.total?100*r.known/r.total:0;return `<div class="ld-row"><span>${r.label}</span><span>${r.known}/${r.total}問 (${Math.round(p)}%)</span><div class="ld-bar"><i style="width:${p}%"></i></div></div>`;}).join("")}<h3>直近7日間の学習数</h3><div class="ld-days">${bars}</div><p class="ld-note">棒：解答を表示した異なる問題数 ／ 下段：その日の暗記済み総数。– は記録なし。暗記純増には教材の追加・削除も反映されます。</p>`;
+  }
+
+  function revealCard() {
+    if (busy || !getActiveCard()) return;
+    const el = $("flashcard");
+    const opening = !el.classList.contains("flipped");
+    el.classList.toggle("flipped");
+    if (opening) {
+      const key = JSON.stringify([state.currentDeck, getActiveCard().id]);
+      if (!(state.history[dayKey()]?.seen || []).includes(key)) {
+        void commit(d => { recordDay(d); d.history[dayKey()].seen.push(key); }).then(ok => { if (ok) renderDashboard(); });
+      }
+    }
+  }
+
   function bindEvents() {
     bindBackupEvents();
     // デッキ切り替え
@@ -492,7 +544,7 @@ function appendImages(container, images) {
 
     // カード裏返し
     $("flashcard").addEventListener("click", () => {
-      $("flashcard").classList.toggle("flipped");
+      revealCard();
     });
 
     // 前後移動
@@ -742,10 +794,10 @@ function appendImages(container, images) {
         return;
       }
       if ($("editorModal").classList.contains("open")) return;
-      if (state.isListView || busy || e.target.closest?.("button, input, select, textarea, [contenteditable]")) return;
+      if (document.body.classList.contains("quest-active") || state.isListView || busy || e.target.closest?.("button, input, select, textarea, [contenteditable]")) return;
       if (e.code === "Space") {
         e.preventDefault();
-        $("flashcard").classList.toggle("flipped");
+        revealCard();
       } else if (e.key === "ArrowLeft") {
         $("prevBtn").click();
       } else if (e.key === "ArrowRight") {
@@ -763,7 +815,14 @@ function appendImages(container, images) {
       document.body.classList.add("student-mode");
     }
 
-    try { await loadInitialData(); bindEvents(); }
+    try { await loadInitialData(); await commit(() => {}); renderDashboard(); bindEvents();
+      window.QuestOpening?.init({getStats:()=>totals(state), selectDeck:async i=>{
+        const deck=DECK_META[i]?.id;
+        if(!deck || busy)return false;
+        if(state.currentDeck!==deck && !(await commit(d=>{d.currentDeck=deck;})))return false;
+        state.filter="all"; state.isListView=false; rebuildOrder(); renderAll(); return true;
+      }});
+    }
     catch (e) { alert("保存データを読み込めません。再読み込みしてください。データは消去していません。"); }
   });
 })();

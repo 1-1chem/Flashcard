@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap">
   <title>高校化学 フラッシュカード学習アプリ</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <!-- Excel(.xlsx)内の画像・リッチテキスト解析および書き出し用ライブラリ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="stylesheet" href="opening.css?v=6">
 </head>
 <body>
 
 <header>
   <h1>🧪 高校化学 フラッシュカード</h1>
   <div class="header-actions">
+    <button type="button" class="btn-outline" id="questHome">⌂ エリア選択</button>
     <details class="teacher-only teacher-tools" open>
       <summary>教材管理（Excel・バックアップ）</summary>
       <div class="teacher-buttons">
@@ -33,6 +35,7 @@
 </header>
 
 <main>
+  <details class="learning-panel"><summary>📊 学習ダッシュボード</summary><div id="learningDashboard"></div></details>
   <!-- 分野デッキ切り替え -->
   <section class="deck-bar" aria-label="分野デッキ切り替え">
     <div class="deck-tabs" id="deckTabs">
@@ -232,6 +235,32 @@
 </div>
 
 <script src="excel-importer.js"></script>
-<script src="app.js"></script>
+<section id="questOpening" hidden aria-label="CHEMISTRY QUEST">
+  <div class="quest-intro">
+    <svg class="quest-atom" viewBox="0 0 300 220" aria-hidden="true">
+      <g fill="#7dd3fc" opacity=".5" font-size="12"><text x="12" y="35">H₂O</text><text x="218" y="42">PV=nRT</text><text x="18" y="188">Na⁺</text><text x="244" y="190">ΔH</text></g>
+      <g class="quest-orbits" fill="none" stroke="#67e8f9" stroke-width="1.5">
+        <ellipse cx="150" cy="110" rx="94" ry="34"/><ellipse cx="150" cy="110" rx="94" ry="34" transform="rotate(60 150 110)"/><ellipse cx="150" cy="110" rx="94" ry="34" transform="rotate(120 150 110)"/>
+        <g fill="#a5f3fc"><circle cx="244" cy="110" r="5"/><circle cx="244" cy="110" r="5" transform="rotate(60 150 110)"/><circle cx="244" cy="110" r="5" transform="rotate(120 150 110)"/></g>
+      </g><circle cx="150" cy="110" r="15" fill="#22d3ee" opacity=".2"/><circle cx="150" cy="110" r="7" fill="#e0f2fe"/>
+    </svg>
+    <div class="quest-kicker">HIGH SCHOOL CHEMISTRY</div>
+    <h2 class="quest-title">CHEMISTRY<span>QUEST</span></h2>
+    <p class="quest-sub">― 化学を攻略せよ ―</p>
+    <p class="quest-tagline">知識は、君の武器になる。</p>
+    <p class="quest-sub">6つの分野、<span class="quest-total"></span>のミッション。<br>今日の一問が、未来の自分を変える。</p>
+    <button type="button" class="quest-start">START ▶</button>
+    <small class="quest-kicker">CHEMISTRY FLASHCARD</small>
+  </div>
+  <div class="quest-menu" hidden>
+    <div class="quest-kicker">CHEMISTRY QUEST</div><h2>SELECT AREA</h2><p class="quest-sub">挑戦する分野を選択せよ</p>
+    <div class="quest-grid"></div>
+    <div class="quest-summary"><span>TOTAL PROGRESS</span><strong class="quest-progress"></strong></div>
+    <div class="quest-track"><i class="quest-overall-fill"></i></div>
+    <button type="button" class="quest-back">← タイトルへ</button>
+  </div>
+</section>
+<script src="opening.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
