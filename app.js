@@ -641,6 +641,12 @@ function appendImages(container, images) {
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+  
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("admin") !== "1") {
+      document.body.classList.add("student-mode");
+    }
+
     bindEvents();
     loadInitialData();
   });
