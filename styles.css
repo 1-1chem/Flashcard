@@ -1,0 +1,676 @@
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --bg: #f1f5f9;
+  --card-bg: #ffffff;
+  --border: #cbd5e1;
+  --text: #1e293b;
+  --muted: #64748b;
+  --font-jp: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --font-chem-italic: "Century Old Style", "Century Schoolbook", "Libre Baskerville", "Times New Roman", serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body.student-mode .teacher-only {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  font-family: "Hiragino Maru Gothic ProN", "ヒラギノ丸ゴ ProN W4", "Yu Gothic", "Meiryo", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* ヘッダー */
+header {
+  background: #0f172a;
+  color: #fff;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button, .file-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 13px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.15s, transform 0.1s;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { background: #15803d; }
+.btn-warning { background: var(--warning); color: #fff; }
+.btn-warning:hover { background: #b45309; }
+.btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+.btn-outline:hover { background: #f8fafc; }
+.btn-dark { background: #334155; color: #fff; }
+.btn-dark:hover { background: #475569; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: #b91c1c; }
+
+/* メインコンテナ */
+main {
+  max-width: 980px;
+  margin: 18px auto;
+  padding: 0 16px 40px;
+}
+
+/* 分野デッキ切り替えバー */
+.deck-bar {
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.deck-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.deck-tab-btn {
+  background: #e2e8f0;
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.deck-tab-btn.active {
+  background: #0f172a;
+  color: #fff;
+}
+
+.deck-badge {
+  font-size: 0.75rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.deck-tab-btn:not(.active) .deck-badge {
+  background: #cbd5e1;
+  color: var(--text);
+}
+
+/* 進捗＆フィルターバー */
+.control-panel {
+  background: #fff;
+  border-radius: 10px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.progress-bar-wrap {
+  flex: 1;
+  min-width: 200px;
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--success);
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  background: #e2e8f0;
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+}
+
+.tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* フラッシュカード（iPhone/iPad Safari裏写り対策済み） */
+.study-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.flip-container {
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1.15 / 1;
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.flip-container.flipped .flip-inner {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--card-bg);
+  border: 2px solid #94a3b8;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  overflow: hidden;
+}
+
+.card-front {
+  transform: rotateY(0deg);
+  -webkit-transform: rotateY(0deg);
+}
+
+.card-back {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+  border-color: #2563eb;
+  background: #fdfeff;
+}
+
+.flip-container.flipped .card-front {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flip-container:not(.flipped) .card-back {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ExcelのA列・C列（「問 1」「答 1」）再現 */
+.excel-label-col {
+  border-right: 1px solid #cbd5e1;
+  padding: 10px 4px;
+  font-size: 0.75rem;
+  color: #475569;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: #f8fafc;
+  user-select: none;
+}
+
+.card-back .excel-label-col {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: bold;
+}
+
+/* ExcelのB列・D列（本文＋画像オーバーレイ）再現 */
+.excel-content-col {
+  position: relative;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: auto;
+  font-size: 1.25rem;
+  line-height: 1.65;
+}
+
+.excel-content-col.align-left {
+  text-align: left;
+  align-items: flex-start;
+}
+
+.excel-content-col.align-center {
+  text-align: center;
+  align-items: center;
+}
+
+.cell-text {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  word-break: break-word;
+}
+
+.cell-text sub, .cell-text sup {
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+/* 斜体（Libre Baskerville 優先指定）・下線・太字・取り消し線 */
+.font-century {
+  font-family: "Century Old Style", "Century Schoolbook", "Libre Baskerville", "Times New Roman", serif;
+}
+
+.cell-text i, .cell-text em, .cell-text .chem-italic,
+.rich-input i, .rich-input em, .rich-input .chem-italic,
+td i, td em, td .chem-italic {
+  font-style: italic !important;
+}
+
+.font-century {
+  font-family: "Century Old Style", "Century Schoolbook", "Libre Baskerville", "Times New Roman", serif;
+  font-style: normal;
+}
+
+.cell-text i, .cell-text em, .cell-text .chem-italic,
+.rich-input i, .rich-input em, .rich-input .chem-italic,
+td i, td em, td .chem-italic,
+.cell-text i .font-century, .cell-text .chem-italic .font-century,
+.rich-input i .font-century, .rich-input .chem-italic .font-century,
+td i .font-century, td .chem-italic .font-century {
+  font-style: italic !important;
+}
+
+.cell-text u, .rich-input u, td u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cell-text b, .cell-text strong,
+.rich-input b, .rich-input strong,
+td b, td strong {
+  font-weight: 700;
+}
+
+.cell-text s, .rich-input s, td s {
+  text-decoration: line-through;
+}
+
+/* Excelセル内の画像（構造式・写真） */
+.cell-images-layer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cell-images-layer img {
+  max-width: 85%;
+  max-height: 210px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.flip-hint {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ナビゲーション＆暗記ボタン */
+.nav-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.memorize-btn {
+  padding: 10px 20px;
+  font-size: 0.95rem;
+  border-radius: 8px;
+}
+
+.memorize-btn.is-memorized {
+  background: var(--success);
+  color: #fff;
+}
+
+.memorize-btn.not-memorized {
+  background: #fff;
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+
+/* 一覧テーブル表示 */
+.list-view {
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th, td {
+  border: 1px solid #cbd5e1;
+  padding: 10px 12px;
+  vertical-align: middle;
+}
+
+th {
+  background: #f1f5f9;
+  text-align: left;
+  white-space: nowrap;
+}
+
+td img {
+  max-height: 64px;
+  display: block;
+  margin-top: 4px;
+}
+
+/* モーダル（問題追加・編集） */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+}
+
+.modal h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 10px;
+}
+
+.editor-meta {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.editor-meta select {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #94a3b8;
+  font-size: 0.9rem;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.editor-box {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.toolbar input[type="color"] {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.toolbar button {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.rich-input {
+  min-height: 110px;
+  background: #fff;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 1rem;
+  line-height: 1.5;
+  outline: none;
+}
+
+.rich-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.img-preview-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.img-thumb {
+  position: relative;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 4px;
+  background: #fff;
+}
+
+.img-thumb img {
+  height: 60px;
+  display: block;
+}
+
+.img-thumb button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--danger);
+  color: #fff;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  justify-content: center;
+  font-size: 0.7rem;
+}
+
+
+.list-cell-text {
+  word-break: break-word;
+}
+
+.list-cell-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.list-cell-images img {
+  max-height: 64px;
+  max-width: 160px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ▼ ここから追加（画像拡大ライトボックス） ▼ */
+.cell-images-layer img,
+.list-cell-images img {
+  cursor: zoom-in;
+}
+
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.82);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 200;
+}
+
+.lightbox-backdrop.open {
+  display: flex;
+}
+
+.lightbox-inner {
+  position: relative;
+  max-width: 94vw;
+  max-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-inner img {
+  max-width: 94vw;
+  max-height: 88vh;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.lightbox-close {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 1.5rem;
+  line-height: 1;
+  justify-content: center;
+  padding: 0;
+}
+/* ▲ ここまで追加 ▲ */
+
+.hidden {
+  display: none !important;
+}
