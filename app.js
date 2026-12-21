@@ -562,16 +562,23 @@ function appendImages(container, images) {
       renderCardView();
     });
 
-    // 暗記切替
+    // 暗記切替：保存成功後、暗記済みにした場合は次の問題へ
     $("memorizeBtn").addEventListener("click", async () => {
       const card = getActiveCard();
-      if (!card) return;
+      if (!card || busy) return;
       const deck = state.currentDeck;
-      if (await commit(d => { const c = d.decks[deck].find(c => c.id === card.id); c.memorized = !c.memorized; })) {
-        const old = state.order;
+      const marking = !card.memorized;
+      const oldOrder = [...state.order];
+      const oldPointer = state.pointer;
+      if (await commit(d => {
+        const c = d.decks[deck].find(c => c.id === card.id);
+        c.memorized = marking;
+      })) {
         const allowed = new Set(filteredCards().map(c => c.id));
-        state.order = old.filter(id => allowed.has(id));
-        state.pointer = Math.min(state.pointer, Math.max(0, state.order.length - 1));
+        state.order = state.order.filter(id => allowed.has(id));
+        const candidates = oldOrder.slice(oldPointer + 1).concat(oldOrder.slice(0, oldPointer));
+        const target = !marking && allowed.has(card.id) ? card.id : candidates.find(id => allowed.has(id));
+        state.pointer = Math.max(0, state.order.indexOf(target));
         $("flashcard").classList.remove("flipped");
         renderAll();
       }
