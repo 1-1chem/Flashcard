@@ -93,8 +93,8 @@ const ExcelImporter = (() => {
   }
 
   function rPrToHtml(rPr, text) {
-    if (!rPr) return escapeXml(text);
-    const has = (tag) => !!rPr.getElementsByTagName(tag)[0];
+    if (!rPr) return escapeXml(text).replace(/\r?\n/g, "<br>");
+    const has = (tag) => { const el = rPr.getElementsByTagName(tag)[0]; return !!el && !["0", "false", "none"].includes(el.getAttribute("val")); };
     const isItalic = has("i");
     const isBold = has("b");
     const isUnderline = has("u");
@@ -255,16 +255,20 @@ const ExcelImporter = (() => {
 
     const rowIndices = Array.from(rowsMap.keys()).sort((a, b) => a - b);
     const cards = [];
+    const first = rowsMap.get(rowIndices[0]) || {};
+    const clean = v => String(v || "").replace(/<[^>]+>/g, "").trim();
+    const five = clean(first[0]) === "ID" && clean(first[3]) === "問題" && clean(first[4]) === "解答";
     let num = 1;
 
     for (const r of rowIndices) {
       const row = rowsMap.get(r);
-      const qLabel = (row[0] || "").replace(/<[^>]+>/g, "").trim() || `問 ${num}`;
-      const qHtml = row[1] || "";
-      const aLabel = (row[2] || "").replace(/<[^>]+>/g, "").trim() || `答 ${num}`;
-      const aHtml = row[3] || "";
-      const qImages = cellImages.get(`${r}:1`) || [];
-      const aImages = cellImages.get(`${r}:3`) || [];
+      if (five && r === rowIndices[0]) continue;
+      const qLabel = (five ? `問 ${num}` : row[0] || "").replace(/<[^>]+>/g, "").trim() || `問 ${num}`;
+      const qHtml = row[five ? 3 : 1] || "";
+      const aLabel = (five ? `答 ${num}` : row[2] || "").replace(/<[^>]+>/g, "").trim() || `答 ${num}`;
+      const aHtml = row[five ? 4 : 3] || "";
+      const qImages = cellImages.get(`${r}:${five ? 3 : 1}`) || [];
+      const aImages = cellImages.get(`${r}:${five ? 4 : 3}`) || [];
 
       if (!qHtml && !aHtml && qImages.length === 0 && aImages.length === 0) continue;
 
@@ -286,64 +290,134 @@ const ExcelImporter = (() => {
     return cards;
   }
 
-  function htmlToPlainText(html) {
-    const tmp = document.createElement("div");
-    tmp.innerHTML = String(html || "").replace(/<br\s*\/?>/gi, "\n");
-    return tmp.textContent || "";
+  // HTMLの文字装飾をExcelのリッチテキストに変換する。
+  function richRuns(html) {
+    const root = document.createElement("div");
+    root.innerHTML = String(html || "");
+    const runs = [];
+    const add = (text, f) => { if (text) runs.push({text, f: {...f}}); };
+    function walk(node, inherited) {
+      if (node.nodeType === 3) { add(node.nodeValue, inherited); return; }
+      if (node.nodeType !== 1) return;
+      const tag = node.tagName.toLowerCase(), f = {...inherited}, st = node.style;
+      if (["script", "style"].includes(tag)) return;
+      if (tag === "br") { add("\n", f); return; }
+      if (["b", "strong"].includes(tag)) f.bold = true;
+      if (["i", "em"].includes(tag)) f.italic = true;
+      if (tag === "u") f.underline = true;
+      if (["s", "strike", "del"].includes(tag)) f.strike = true;
+      if (tag === "sub" || tag === "sup") f.vert = tag === "sub" ? "subscript" : "superscript";
+      if (st.fontWeight) f.bold = st.fontWeight === "bold" || Number(st.fontWeight) >= 600;
+      if (st.fontStyle) f.italic = /italic|oblique/.test(st.fontStyle);
+      if (st.textDecoration) { f.underline = st.textDecoration.includes("underline"); f.strike = st.textDecoration.includes("line-through"); }
+      if (st.verticalAlign === "sub" || st.verticalAlign === "super") f.vert = st.verticalAlign === "sub" ? "subscript" : "superscript";
+      const color = st.color || node.getAttribute("color") || "";
+      if (color) {
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.fillStyle = "#000000"; ctx.fillStyle = color;
+        if (/^#[0-9a-f]{6}$/i.test(ctx.fillStyle)) f.color = ctx.fillStyle.slice(1).toUpperCase();
+      }
+      if (node.classList.contains("font-century") || /century|baskerville/i.test(st.fontFamily)) f.font = "Century Schoolbook";
+      const block = ["div", "p", "li"].includes(tag) && node !== root;
+      if (block && runs.length && !runs.at(-1).text.endsWith("\n")) add("\n", f);
+      for (const child of node.childNodes) walk(child, f);
+      if (block && node.nextSibling && !runs.at(-1)?.text.endsWith("\n")) add("\n", f);
+    }
+    walk(root, {});
+    return runs.map(({text, f}) => `<r><rPr>${f.font ? `<rFont val="${f.font}"/>` : ""}${f.bold ? "<b/>" : ""}${f.italic ? "<i/>" : ""}${f.strike ? "<strike/>" : ""}${f.color ? `<color rgb="FF${f.color}"/>` : ""}${f.underline ? "<u/>" : ""}${f.vert ? `<vertAlign val="${f.vert}"/>` : ""}</rPr><t xml:space="preserve">${escapeXml(text)}</t></r>`).join("");
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
   async function exportDeckToXlsx(deckLabel, cards) {
-    const zip = new JSZip();
-    const rowsXml = cards.map((card, i) => {
-      const r = i + 1;
-      const qText = escapeXml(htmlToPlainText(card.qHtml));
-      const aText = escapeXml(htmlToPlainText(card.aHtml));
-      const qLabel = escapeXml(card.qLabel || `問 ${r}`);
-      const aLabel = escapeXml(card.aLabel || `答 ${r}`);
-      return `
-        <row r="${r}">
-          <c r="A${r}" t="inlineStr"><is><t>${qLabel}</t></is></c>
-          <c r="B${r}" t="inlineStr"><is><t xml:space="preserve">${qText}</t></is></c>
-          <c r="C${r}" t="inlineStr"><is><t>${aLabel}</t></is></c>
-          <c r="D${r}" t="inlineStr"><is><t xml:space="preserve">${aText}</t></is></c>
-        </row>`;
-    }).join("");
-
-    zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-</Types>`);
-
-    zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>`);
-
-    zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-  <sheets><sheet name="${escapeXml(deckLabel)}" sheetId="1" r:id="rId1"/></sheets>
-</workbook>`);
-
-    zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-</Relationships>`);
-
-    zip.file("xl/worksheets/sheet1.xml", `<?xml version="1.0" encoding="UTF-8"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <sheetData>${rowsXml}</sheetData>
-</worksheet>`);
-
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${deckLabel}_flashcards.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      if (typeof JSZip === "undefined") throw new Error("JSZip が読み込まれていません。");
+      const zip = new JSZip();
+      const ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+      const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+      const pkg = "http://schemas.openxmlformats.org/package/2006/relationships";
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>';
+      const anchors = [], imageRels = [], rows = [];
+      const defaults = new Map();
+      const plain = (ref, text) => `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(text)}</t></is></c>`;
+      const rich = (ref, html) => `<c r="${ref}" s="1" t="inlineStr"><is>${richRuns(html) || '<t/>'}</is></c>`;
+      for (const [i, card] of cards.entries()) {
+        const r = i + 1;
+        // Excelの行高はpt、画像の位置と寸法はpxで計算する。
+        const MAX_ROW_PX = 540; // 405pt（Excelの上限409pt以内）
+        const GAP = 8;
+        const textHeight = (html) => {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = String(html || "");
+          tmp.querySelectorAll("br").forEach(el => el.replaceWith("\n"));
+          tmp.querySelectorAll("div,p,li").forEach(el => el.append("\n"));
+          const ctx = document.createElement("canvas").getContext("2d");
+          ctx.font = "bold 17px Arial, sans-serif";
+          let lines = 0;
+          for (const line of (tmp.textContent || "").split("\n")) {
+            let width = 0; lines++;
+            for (const ch of line) {
+              const w = ctx.measureText(ch).width;
+              if (width + w > 390) { lines++; width = 0; }
+              width += w;
+            }
+          }
+          return Math.max(30, lines * 26 + 12);
+        };
+        let height = 45;
+        for (const [col, images, html] of [[1, card.qImages, card.qHtml], [3, card.aImages, card.aHtml]]) {
+          let offset = textHeight(html);
+          const loaded = [];
+          for (const src of images || []) {
+            const img = await new Promise((resolve, reject) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = () => reject(new Error(`問${r}の画像を読み込めません。`)); el.src = src; });
+            const scale = Math.min(1, 360 / img.width, 180 / img.height);
+            loaded.push({img, w: img.width * scale, h: img.height * scale});
+          }
+          const available = MAX_ROW_PX - offset - GAP * loaded.length - 12;
+          if (offset > MAX_ROW_PX - 12 || (loaded.length && available < loaded.length)) {
+            throw new Error(`問${r}の文章・画像がExcelの行高上限を超えます。カードを分割してください。`);
+          }
+          const total = loaded.reduce((sum, item) => sum + item.h, 0);
+          const fit = total ? Math.min(1, available / total) : 1;
+          for (const item of loaded) {
+            const img = item.img;
+            const w = Math.max(1, Math.floor(item.w * fit));
+            const h = Math.max(1, Math.floor(item.h * fit));
+            const canvas = document.createElement("canvas"); canvas.width = img.width; canvas.height = img.height;
+            canvas.getContext("2d").drawImage(img, 0, 0);
+            const data = canvas.toDataURL("image/png").split(",")[1];
+            if (!data) throw new Error(`問${r}の画像を変換できません。`);
+            const n = anchors.length + 1;
+            zip.file(`xl/media/image${n}.png`, data, {base64:true}); defaults.set("png", "image/png");
+            imageRels.push(`<Relationship Id="rId${n}" Type="${rel}/image" Target="../media/image${n}.png"/>`);
+            anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${col}</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${i}</xdr:row><xdr:rowOff>${offset*9525}</xdr:rowOff></xdr:from><xdr:ext cx="${w*9525}" cy="${h*9525}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n}" name="Image ${n}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${n}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`);
+            offset += h + GAP;
+          }
+          height = Math.max(height, Math.ceil((offset + 12) * .75));
+        }
+        rows.push(`<row r="${r}" ht="${height}" customHeight="1">${plain(`A${r}`,card.qLabel || `問 ${r}`)}${rich(`B${r}`,card.qHtml)}${plain(`C${r}`,card.aLabel || `答 ${r}`)}${rich(`D${r}`,card.aHtml)}</row>`);
+      }
+      const drawing = anchors.length > 0;
+      zip.file("[Content_Types].xml", `${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[...defaults].map(([e,t])=>`<Default Extension="${e}" ContentType="${t}"/>`).join("")}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${drawing?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':""}</Types>`);
+      zip.file("_rels/.rels", `${xml}<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+      const name = String(deckLabel || "Flashcards").replace(/[\\/?*:[\]]/g,"_").slice(0,31) || "Flashcards";
+      zip.file("xl/workbook.xml", `${xml}<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="${escapeXml(name)}" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+      zip.file("xl/_rels/workbook.xml.rels", `${xml}<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`);
+      zip.file("xl/styles.xml", `${xml}<styleSheet xmlns="${ns}"><fonts count="1"><font><sz val="12"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+      zip.file("xl/worksheets/sheet1.xml", `${xml}<worksheet xmlns="${ns}" xmlns:r="${rel}"><cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="65" customWidth="1"/><col min="3" max="3" width="10" customWidth="1"/><col min="4" max="4" width="65" customWidth="1"/></cols><sheetData>${rows.join("")}</sheetData>${drawing?'<drawing r:id="rId1"/>':""}</worksheet>`);
+      if (drawing) {
+        zip.file("xl/worksheets/_rels/sheet1.xml.rels", `${xml}<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`);
+        zip.file("xl/drawings/drawing1.xml", `${xml}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${rel}">${anchors.join("")}</xdr:wsDr>`);
+        zip.file("xl/drawings/_rels/drawing1.xml.rels", `${xml}<Relationships xmlns="${pkg}">${imageRels.join("")}</Relationships>`);
+      }
+      downloadBlob(await zip.generateAsync({type:"blob", compression:"DEFLATE", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), `${deckLabel}_flashcards.xlsx`);
+    } catch (err) { console.error(err); alert(`Excel出力エラー: ${err.message}`); }
   }
 
   function exportBundleHtml(dataObj) {

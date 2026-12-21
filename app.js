@@ -1,5 +1,4 @@
 (() => {
-  const STORAGE_KEY = "chem_flashcards_v1";
   const DECK_META = [
     { id: "matter_composition", label: "物質の構成" },
     { id: "matter_change", label: "物質の変化" },
@@ -29,7 +28,7 @@
   };
 
   const $ = (id) => document.getElementById(id);
-const DB_NAME = "ChemFlashcardsDB";
+  const DB_NAME = "ChemFlashcardsDB";
   const STORE_NAME = "appState";
   const DB_KEY = "main";
 
@@ -54,6 +53,7 @@ const DB_NAME = "ChemFlashcardsDB";
       const req = tx.objectStore(STORE_NAME).get(key);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+      tx.oncomplete = tx.onabort = () => db.close();
     });
   }
 
@@ -62,37 +62,48 @@ const DB_NAME = "ChemFlashcardsDB";
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).put(val, key);
-      tx.oncomplete = () => resolve(true);
+      tx.oncomplete = () => { db.close(); resolve(true); };
+      tx.onabort = () => { db.close(); reject(tx.error || new Error("保存中断")); };
       tx.onerror = () => reject(tx.error);
     });
   }
 
-  async function idbClear() {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).delete(DB_KEY);
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error);
-    });
-  }
   function getDeckLabel(deckId) {
     return (DECK_META.find((d) => d.id === deckId) || {}).label || deckId;
   }
 
-  async function saveState() {
+  // データ変更はこの関数に集約。保存成功後にだけ画面へ反映する。
+  let busy = false;
+  let editorSession = 0;
+  let pendingImages = 0;
+  function newId() {
+    return globalThis.crypto?.randomUUID?.() || `card_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  }
+  function normalizeCards(cards) {
+    const seen = new Set();
+    return cards.filter(c => c && typeof c === "object").map(c => {
+      let id = String(c.id ?? "");
+      if (!id || seen.has(id)) id = newId();
+      seen.add(id);
+      return { ...c, id, qImages: Array.isArray(c.qImages) ? c.qImages : [],
+        aImages: Array.isArray(c.aImages) ? c.aImages : [] };
+    });
+  }
+  async function commit(change) {
+    if (busy) return false;
+    busy = true;
+    const draft = { version: state.version, decks: Object.fromEntries(
+      DECK_META.map(d => [d.id, state.decks[d.id].map(c => ({...c}))])), currentDeck: state.currentDeck };
     try {
-      await idbSet(DB_KEY, {
-        version: state.version,
-        decks: state.decks,
-        currentDeck: state.currentDeck
-      });
+      change(draft);
+      await idbSet(DB_KEY, draft);
+      Object.assign(state, draft);
       return true;
     } catch (e) {
-      console.error("IndexedDB 保存に失敗しました:", e);
-      alert("データの保存に失敗しました。端末の空き容量を確認してください。");
+      console.error(e);
+      alert("変更を保存できませんでした。元のデータは維持されています。");
       return false;
-    }
+    } finally { busy = false; }
   }
 
   async function loadInitialData() {
@@ -100,7 +111,7 @@ const DB_NAME = "ChemFlashcardsDB";
       const saved = await idbGet(DB_KEY);
       if (saved && saved.decks) {
         for (const d of DECK_META) {
-          state.decks[d.id] = Array.isArray(saved.decks[d.id]) ? saved.decks[d.id] : [];
+          state.decks[d.id] = Array.isArray(saved.decks[d.id]) ? normalizeCards(saved.decks[d.id]) : [];
         }
         if (saved.currentDeck && state.decks[saved.currentDeck]) {
           state.currentDeck = saved.currentDeck;
@@ -112,6 +123,7 @@ const DB_NAME = "ChemFlashcardsDB";
       }
     } catch (e) {
       console.warn("IndexedDB からの読み込みに失敗:", e);
+      throw e;
     }
 
     try {
@@ -120,7 +132,7 @@ const DB_NAME = "ChemFlashcardsDB";
         const json = await res.json();
         if (json && json.decks) {
           for (const d of DECK_META) {
-            state.decks[d.id] = Array.isArray(json.decks[d.id]) ? json.decks[d.id] : [];
+            state.decks[d.id] = Array.isArray(json.decks[d.id]) ? normalizeCards(json.decks[d.id]) : [];
           }
           state.version = json.version || state.version;
         }
@@ -303,6 +315,11 @@ function appendImages(container, images) {
   }
 
   function openEditor(card = null) {
+    if (busy) return;
+    editorSession++;
+    pendingImages = 0;
+    $("saveCardBtn").disabled = false;
+    state.editingDeck = state.currentDeck;
     state.editingCardId = card ? card.id : null;
     $("modalTitle").textContent = card ? "問題の編集" : "問題を追加";
     $("modalDeckSelect").value = state.currentDeck;
@@ -317,6 +334,8 @@ function appendImages(container, images) {
   }
 
   function closeEditor() {
+    if (busy) return;
+    editorSession++;
     $("editorModal").classList.remove("open");
     state.editingCardId = null;
   }
@@ -347,15 +366,111 @@ function appendImages(container, images) {
     }
   }
 
+
+  // 第3段階：全分野バックアップと復元
+  const RECOVERY_KEY = "beforeRestore";
+  function snapshot() {
+    return { format: "chem-flashcards-backup", schemaVersion: 1,
+      exportedAt: new Date().toISOString(), version: state.version,
+      currentDeck: state.currentDeck, decks: state.decks };
+  }
+  function downloadBackup(data) {
+    const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `flashcards_backup_${new Date().toISOString().replace(/[:.]/g,"-")}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function validateBackup(data) {
+    if (!data || typeof data !== "object" || !data.decks ||
+        (data.format !== undefined && (data.format !== "chem-flashcards-backup" || data.schemaVersion !== 1))) {
+      throw new Error("対応していないバックアップ形式です。");
+    }
+    const decks = {};
+    for (const {id} of DECK_META) {
+      if (!Array.isArray(data.decks[id])) throw new Error(`${getDeckLabel(id)} のデータがありません。`);
+      const seen = new Set();
+      decks[id] = data.decks[id].map((c, i) => {
+        const fail = () => { throw new Error(`${getDeckLabel(id)} の ${i+1} 問目の形式が不正です。`); };
+        if (!c || typeof c !== "object" || !["string","number"].includes(typeof c.id) ||
+            !String(c.id) || seen.has(String(c.id)) || typeof c.qHtml !== "string" || typeof c.aHtml !== "string" ||
+            typeof c.memorized !== "boolean") fail();
+        seen.add(String(c.id));
+        // 復元ファイルから実行可能なHTMLを持ち込まない。
+        function safeHtml(html) {
+          const t = document.createElement("template"); t.innerHTML = html;
+          for (const el of t.content.querySelectorAll("*")) {
+            if (!/^(B|STRONG|I|EM|U|S|STRIKE|SUB|SUP|SPAN|FONT|DIV|P|BR|UL|OL|LI|TABLE|TBODY|THEAD|TR|TD|TH|HR|IMG|A)$/.test(el.tagName)) fail();
+            for (const a of [...el.attributes]) {
+              if (/^on/i.test(a.name) || !/^(style|class|color|face|size|align|colspan|rowspan|src|alt|width|height|title)$/.test(a.name)) fail();
+              if (a.name === "style" && /url\s*\(|expression\s*\(|@import|\\/i.test(a.value)) fail();
+              if (a.name === "src" && !/^data:image\/(png|jpeg|gif|webp|bmp);base64,[a-z0-9+/=\s]+$/i.test(a.value)) fail();
+            }
+          }
+          return html;
+        }
+        const images = key => {
+          if (!Array.isArray(c[key]) || !c[key].every(x => typeof x === "string" && /^data:image\/(png|jpeg|gif|webp|bmp);base64,[a-z0-9+/=\s]+$/i.test(x))) fail();
+          return [...c[key]];
+        };
+        return { ...c, id: String(c.id), qHtml: safeHtml(c.qHtml), aHtml: safeHtml(c.aHtml), qImages: images("qImages"), aImages: images("aImages") };
+      });
+    }
+    return {version: String(data.version || Date.now()), decks,
+      currentDeck: DECK_META.some(d => d.id === data.currentDeck) ? data.currentDeck : "theoretical"};
+  }
+  async function restoreBackup(data) {
+    if (busy || $("editorModal").classList.contains("open")) return;
+    const next = validateBackup(data);
+    const counts = DECK_META.map(d => `${d.label}: ${next.decks[d.id].length} 問`).join("\n");
+    if (!confirm(`全6分野を以下のデータで置き換えます。\n${counts}\n\n現在のデータは復元直前の退避データとして保存します。続けますか？`)) return;
+    busy = true;
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onabort = () => { db.close(); reject(tx.error || new Error("復元中断")); };
+        try {
+          const store = tx.objectStore(STORE_NAME);
+          store.put(snapshot(), RECOVERY_KEY);
+          store.put(next, DB_KEY);
+        } catch(e) { tx.abort(); }
+      });
+      Object.assign(state, next); state.filter = "all";
+      rebuildOrder(); renderAll(); alert("全6分野の復元が完了しました。");
+    } finally { busy = false; }
+  }
+  function bindBackupEvents() {
+    $("backupAllBtn").addEventListener("click", () => {
+      if (busy || $("editorModal").classList.contains("open")) return;
+      try { downloadBackup(snapshot()); } catch(e) { alert("バックアップ失敗: " + e.message); }
+    });
+    $("restoreAllInput").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      try { if (file) await restoreBackup(JSON.parse(await file.text())); }
+      catch(err) { alert("復元できませんでした: " + err.message); }
+      finally { e.target.value = ""; }
+    });
+    $("undoRestoreBtn").addEventListener("click", async () => {
+      if (busy) return;
+      try { const old = await idbGet(RECOVERY_KEY);
+        if (!old) { alert("復元直前の退避データはありません。"); return; }
+        await restoreBackup(old);
+      } catch(e) { alert("復元できませんでした: " + e.message); }
+    });
+  }
+
   function bindEvents() {
+    bindBackupEvents();
     // デッキ切り替え
-    $("deckTabs").addEventListener("click", (e) => {
+    $("deckTabs").addEventListener("click", async (e) => {
       const btn = e.target.closest(".deck-tab-btn");
       if (!btn) return;
-      state.currentDeck = btn.dataset.deck;
-      rebuildOrder();
-      saveState();
-      renderAll();
+      if (busy) return;
+      if (await commit(d => { d.currentDeck = btn.dataset.deck; })) { rebuildOrder(); renderAll(); }
     });
     
     $("listFilterBar").addEventListener("click", (e) => {
@@ -396,13 +511,18 @@ function appendImages(container, images) {
     });
 
     // 暗記切替
-    $("memorizeBtn").addEventListener("click", () => {
+    $("memorizeBtn").addEventListener("click", async () => {
       const card = getActiveCard();
       if (!card) return;
-      card.memorized = !card.memorized;
-      saveState();
-      renderProgressAndCounts();
-      renderCardView();
+      const deck = state.currentDeck;
+      if (await commit(d => { const c = d.decks[deck].find(c => c.id === card.id); c.memorized = !c.memorized; })) {
+        const old = state.order;
+        const allowed = new Set(filteredCards().map(c => c.id));
+        state.order = old.filter(id => allowed.has(id));
+        state.pointer = Math.min(state.pointer, Math.max(0, state.order.length - 1));
+        $("flashcard").classList.remove("flipped");
+        renderAll();
+      }
     });
 
     // シャッフル・全解除・一覧切替
@@ -411,10 +531,9 @@ function appendImages(container, images) {
       renderCardView();
     });
 
-    $("clearMemorizedBtn").addEventListener("click", () => {
+    $("clearMemorizedBtn").addEventListener("click", async () => {
       if (!confirm("現在のデッキの暗記状態をすべて解除しますか？")) return;
-      currentDeckCards().forEach((c) => { c.memorized = false; });
-      saveState();
+      if (!(await commit(d => d.decks[d.currentDeck].forEach(c => { c.memorized = false; })))) return;
       rebuildOrder();
       renderAll();
     });
@@ -463,13 +582,28 @@ function appendImages(container, images) {
       fileInput.addEventListener("change", async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const compressed = await ExcelImporter.compressDataUrl(reader.result);
-          state.editorImages[side].push(compressed);
-          renderEditorPreviews();
-        };
-        reader.readAsDataURL(file);
+        const session = editorSession;
+        pendingImages++;
+        $("saveCardBtn").disabled = true;
+        try {
+          const raw = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          });
+          const compressed = await ExcelImporter.compressDataUrl(raw);
+          if (session === editorSession) {
+            state.editorImages[side].push(compressed);
+            renderEditorPreviews();
+          }
+        } catch (e) { alert("画像を読み込めませんでした。"); }
+        finally {
+          if (session === editorSession) {
+            pendingImages--;
+            $("saveCardBtn").disabled = pendingImages > 0;
+          }
+        }
         fileInput.value = "";
       });
     });
@@ -486,76 +620,60 @@ function appendImages(container, images) {
       renderEditorPreviews();
     }
 
-    $("saveCardBtn").addEventListener("click", () => {
+    // 編集・追加：同じ分野では位置と暗記状態を維持
+    $("saveCardBtn").addEventListener("click", async () => {
+      if (busy || pendingImages) return;
+      const sourceDeck = state.editingDeck;
       const targetDeck = $("modalDeckSelect").value;
-      const qHtml = $("qEditor").innerHTML.trim();
-      const aHtml = $("aEditor").innerHTML.trim();
-      const qImages = [...state.editorImages.q];
-      const aImages = [...state.editorImages.a];
-
-      if (state.editingCardId != null) {
-        // 元のデッキから削除して移動先へ
-        let existing = null;
-        for (const d of DECK_META) {
-          const arr = state.decks[d.id];
-          const idx = arr.findIndex((c) => c.id === state.editingCardId);
-          if (idx !== -1) {
-            existing = arr.splice(idx, 1)[0];
-            break;
+      const id = state.editingCardId;
+      const fields = { qHtml: $("qEditor").innerHTML.trim(), aHtml: $("aEditor").innerHTML.trim(),
+        qImages: [...state.editorImages.q], aImages: [...state.editorImages.a] };
+      const btn = $("saveCardBtn");
+      btn.disabled = true;
+      try {
+        const ok = await commit(d => {
+          const source = d.decks[sourceDeck], target = d.decks[targetDeck];
+          if (id != null) {
+            const idx = source.findIndex(c => c.id === id);
+            if (idx < 0) throw new Error("編集対象なし");
+            const updated = {...source[idx], ...fields};
+            if (sourceDeck === targetDeck) source[idx] = updated;
+            else {
+              if (target.some(c => c.id === id)) updated.id = newId();
+              source.splice(idx, 1); target.push(updated);
+            }
+          } else {
+            const n = target.length + 1;
+            target.push({id: newId(), qLabel: `問 ${n}`, aLabel: `答 ${n}`, qAlignH: "left", aAlignH: "center", memorized: false, ...fields});
           }
-        }
-        const updated = {
-          id: state.editingCardId,
-          qLabel: existing ? existing.qLabel : "問",
-          qHtml,
-          qAlignH: existing ? existing.qAlignH : "left",
-          qImages,
-          aLabel: existing ? existing.aLabel : "答",
-          aHtml,
-          aAlignH: existing ? existing.aAlignH : "center",
-          aImages,
-          memorized: existing ? existing.memorized : false
-        };
-        state.decks[targetDeck].push(updated);
-      } else {
-        const nextNum = state.decks[targetDeck].length + 1;
-        state.decks[targetDeck].push({
-          id: Date.now(),
-          qLabel: `問 ${nextNum}`,
-          qHtml,
-          qAlignH: "left",
-          qImages,
-          aLabel: `答 ${nextNum}`,
-          aHtml,
-          aAlignH: "center",
-          aImages,
-          memorized: false
+          d.currentDeck = targetDeck;
         });
-      }
-
-      saveState();
-      rebuildOrder();
-      closeEditor();
-      renderAll();
+        if (ok) { state.filter = "all"; rebuildOrder(); closeEditor(); renderAll(); }
+      } finally { btn.disabled = false; }
     });
 
-    // 一覧からの編集・削除
-    $("listTableBody").addEventListener("click", (e) => {
+// 一覧の編集・削除・画像拡大を1つに統合
+    $("listTableBody").addEventListener("click", async (e) => {
       const editBtn = e.target.closest(".edit-row-btn");
       if (editBtn) {
-        const id = Number(editBtn.dataset.id);
-        const card = currentDeckCards().find((c) => c.id === id);
+        const id = editBtn.dataset.id;
+        const card = currentDeckCards().find((c) => String(c.id) === String(id));
         if (card) openEditor(card);
         return;
       }
       const delBtn = e.target.closest(".del-row-btn");
       if (delBtn) {
-        const id = Number(delBtn.dataset.id);
+        const id = delBtn.dataset.id;
         if (!confirm("この問題を削除しますか？")) return;
-        state.decks[state.currentDeck] = currentDeckCards().filter((c) => c.id !== id);
-        saveState();
+        if (!(await commit(d => { d.decks[d.currentDeck] = d.decks[d.currentDeck].filter(c => c.id !== id); }))) return;
         rebuildOrder();
         renderAll();
+        return;
+      }
+      const img = e.target.closest("img");
+      if (img) {
+        e.stopPropagation();
+        openLightbox(img.currentSrc || img.src);
       }
     });
 
@@ -563,17 +681,14 @@ function appendImages(container, images) {
     $("excelInput").addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      const deck = state.currentDeck;
+      if (busy || (state.decks[deck].length && !confirm(`${getDeckLabel(deck)} の既存問題を置き換えますか？`))) { e.target.value = ""; return; }
       try {
-        const cards = await ExcelImporter.parseXlsxFile(file);
-        state.decks[state.currentDeck] = cards;
-        const saved = await saveState();
-        rebuildOrder();
-        renderAll();
-        alert(
-          saved
-            ? `${cards.length} 問を読み込み、保存しました。`
-            : `${cards.length} 問を読み込みましたが、容量上限のため自動保存できませんでした。`
-        );
+        const cards = normalizeCards(await ExcelImporter.parseXlsxFile(file));
+        if (!cards.length) throw new Error("問題が見つかりません。");
+        if (await commit(d => { d.decks[deck] = cards; })) {
+          rebuildOrder(); renderAll(); alert(`${cards.length} 問を読み込み、保存しました。`);
+        }
       } catch (err) {
         alert(`Excel読み込みエラー: ${err.message}`);
       } finally {
@@ -593,9 +708,16 @@ function appendImages(container, images) {
     });
 
     $("resetSampleBtn").addEventListener("click", async () => {
-      if (!confirm("localStorage の保存をクリアして cards.json から再読み込みしますか？")) return;
-      await idbClear();
-      await loadInitialData();
+      const deck = state.currentDeck;
+      if (busy || !confirm(`${getDeckLabel(deck)} だけを初期データに戻しますか？`)) return;
+      try {
+        const res = await fetch("cards.json", {cache: "no-store"});
+        if (!res.ok) throw new Error("cards.json がありません。");
+        const json = await res.json();
+        if (!Array.isArray(json.decks?.[deck])) throw new Error("初期データがありません。");
+        if (await commit(d => { d.decks[deck] = normalizeCards(json.decks[deck]); })) { rebuildOrder(); renderAll(); }
+      } catch (e) { alert(e.message + " 現在の問題は変更していません。"); }
+
     });
 
       const handleImageZoom = (e) => {
@@ -606,13 +728,7 @@ function appendImages(container, images) {
     };
     $("frontImages").addEventListener("click", handleImageZoom);
     $("backImages").addEventListener("click", handleImageZoom);
-    $("listTableBody").addEventListener("click", (e) => {
-      if (e.target.closest("button")) return;
-      const img = e.target.closest("img");
-      if (!img) return;
-      e.stopPropagation();
-      openLightbox(img.currentSrc || img.src);
-    });
+
 
     $("closeLightboxBtn").addEventListener("click", closeLightbox);
     $("imageLightbox").addEventListener("click", (e) => {
@@ -626,7 +742,7 @@ function appendImages(container, images) {
         return;
       }
       if ($("editorModal").classList.contains("open")) return;
-      if (state.isListView) return;
+      if (state.isListView || busy || e.target.closest?.("button, input, select, textarea, [contenteditable]")) return;
       if (e.code === "Space") {
         e.preventDefault();
         $("flashcard").classList.toggle("flipped");
@@ -640,14 +756,14 @@ function appendImages(container, images) {
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
   
     const params = new URLSearchParams(window.location.search);
     if (params.get("admin") !== "1") {
       document.body.classList.add("student-mode");
     }
 
-    bindEvents();
-    loadInitialData();
+    try { await loadInitialData(); bindEvents(); }
+    catch (e) { alert("保存データを読み込めません。再読み込みしてください。データは消去していません。"); }
   });
 })();

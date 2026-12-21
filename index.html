@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap">
   <title>高校化学 フラッシュカード学習アプリ</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=4">
   <!-- Excel(.xlsx)内の画像・リッチテキスト解析および書き出し用ライブラリ -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
@@ -14,12 +14,20 @@
 <header>
   <h1>🧪 高校化学 フラッシュカード</h1>
   <div class="header-actions">
+    <details class="teacher-only teacher-tools" open>
+      <summary>教材管理（Excel・バックアップ）</summary>
+      <div class="teacher-buttons">
     <label class="file-btn btn-primary teacher-only" id="importExcelBtn" title="現在のデッキにExcel(.xlsx)から問題・文字飾り・画像を一括読み込み（画像は自動圧縮）">
       📂 Excel(.xlsx)読込
       <input type="file" id="excelInput" accept=".xlsx" style="display:none" />
     </label>
     <button class="btn-success teacher-only" id="exportExcelBtn" title="現在のデッキのデータをExcel形式で保存">💾 Excel出力</button>
-    <button class="btn-warning teacher-only" id="exportBundleHtmlBtn" title="全6分野の問題・圧縮済み画像を初期データとして埋め込んだHTMLファイルを書き出し">📦 初期データ入HTML出力</button>
+    <button class="btn-warning teacher-only" id="exportBundleHtmlBtn" title="全6分野の初期データ cards.json を書き出し">📦 初期データJSON出力</button>
+    <button class="btn-success teacher-only" id="backupAllBtn">💾 全データバックアップ</button>
+    <label class="file-btn btn-warning teacher-only">📂 全データ復元<input type="file" id="restoreAllInput" accept=".json,application/json" style="display:none"></label>
+    <button class="btn-outline teacher-only" id="undoRestoreBtn">↩ 復元を取り消す</button>
+      </div>
+    </details>
     <button class="btn-dark" id="addCardBtn">＋ 問題を追加</button>
   </div>
 </header>
@@ -47,7 +55,7 @@
         高分子 <span class="deck-badge" id="deckCount_polymer">0</span>
       </button>
     </div>
-    <div style="font-size:0.82rem; color:var(--muted);">
+    <div class="current-deck-note">
       現在のデッキ：<strong id="currentDeckLabel">理論化学</strong>
     </div>
   </section>
@@ -57,12 +65,12 @@
     <div class="progress-row">
       <div>
         <strong>暗記進捗：</strong>
-        <span id="progressText">0 / 0 問 (0%)</span>
+        <span id="progressText" aria-live="polite">0 / 0 問 (0%)</span>
       </div>
       <div class="progress-bar-wrap">
         <div class="progress-bar-fill" id="progressBar" style="width: 0%;"></div>
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <div class="study-actions">
         <button class="btn-outline" id="shuffleBtn">🔀 シャッフル</button>
         <button class="btn-outline" id="clearMemorizedBtn">↩ 暗記を全解除</button>
         <button class="btn-outline" id="toggleViewBtn">📋 一覧表示</button>
@@ -75,7 +83,7 @@
         <button class="tab-btn" data-filter="unmemorized">未暗記のみ (<span id="countUnmem">0</span>)</button>
         <button class="tab-btn" data-filter="memorized">暗記済み確認 (<span id="countMem">0</span>)</button>
       </div>
-      <div style="font-size:0.82rem; color:var(--muted);">
+      <div class="keyboard-help">
         操作: クリック / [Space] 裏返し ・ [←][→] 前後 ・ [M] 暗記切替
       </div>
     </div>
@@ -113,7 +121,7 @@
 
     <div class="nav-controls" id="navControls">
       <button class="btn-outline" id="prevBtn">◀ 前へ</button>
-      <span id="cardCounter" style="font-weight:bold; min-width:85px; text-align:center;">0 / 0</span>
+      <span id="cardCounter" aria-live="polite" style="font-weight:bold; min-width:85px; text-align:center;">0 / 0</span>
       <button class="btn-outline" id="nextBtn">次へ ▶</button>
       <button class="memorize-btn not-memorized" id="memorizeBtn">☐ 暗記済みにする</button>
       <button class="btn-outline" id="editCurrentBtn">✏️ 編集</button>
@@ -122,7 +130,7 @@
 
   <!-- 一覧確認画面 -->
   <section id="listView" class="list-view hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <div class="list-heading">
       <strong>登録問題一覧（<span id="listDeckLabel">理論化学</span>・Excelレイアウト準拠）</strong>
       <button class="btn-outline" id="resetSampleBtn" style="font-size:0.78rem;">このデッキを初期データに戻す</button>
     </div>
@@ -133,6 +141,7 @@
       <button type="button" class="tab-btn" data-filter="memorized">暗記した</button>
     </div>
 
+    <div class="table-scroll" tabindex="0" role="region" aria-label="登録問題一覧（横スクロール可能）">
     <table>
       <thead>
         <tr>
@@ -145,12 +154,13 @@
       </thead>
       <tbody id="listTableBody"></tbody>
     </table>
+    </div>
   </section>
 </main>
 
 <!-- 追加・編集モーダル -->
 <div class="modal-backdrop" id="editorModal">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h2 id="modalTitle">問題の編集</h2>
     <div class="editor-meta">
       <label for="modalDeckSelect">分野デッキ：</label>
@@ -181,7 +191,7 @@
             <input type="file" accept="image/*" id="qImageInput" style="display:none">
           </label>
         </div>
-        <div id="qEditor" class="rich-input" contenteditable="true"></div>
+        <div id="qEditor" class="rich-input" contenteditable="true" role="textbox" aria-label="問題文" aria-multiline="true"></div>
         <div class="img-preview-list" id="qImgPreview"></div>
       </div>
 
@@ -202,12 +212,12 @@
             <input type="file" accept="image/*" id="aImageInput" style="display:none">
           </label>
         </div>
-        <div id="aEditor" class="rich-input" contenteditable="true"></div>
+        <div id="aEditor" class="rich-input" contenteditable="true" role="textbox" aria-label="解答文" aria-multiline="true"></div>
         <div class="img-preview-list" id="aImgPreview"></div>
       </div>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+    <div class="editor-footer">
       <button class="btn-outline" id="closeModalBtn">キャンセル</button>
       <button class="btn-primary" id="saveCardBtn">保存する</button>
     </div>
